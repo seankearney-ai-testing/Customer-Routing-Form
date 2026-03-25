@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hover — Workflow Recommender</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0A0B0F;
+  --dark: #0E1018;
+  --card: #13151E;
+  --card2: #181B26;
+  --border: #232736;
+  --border2: #2D3247;
+  --blue: #2E5BFF;
+  --blue-dim: rgba(46,91,255,0.12);
+  --blue-glow: rgba(46,91,255,0.06);
+  --white: #FFFFFF;
+  --off-white: #EDF0F8;
+  --muted: #7A8099;
+  --muted2: #4A5168;
+  --red: #FF4D4D;
+  --red-dim: rgba(255,77,77,0.12);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--black);
+  color: var(--off-white);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(46,91,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 80% at 100% 50%, rgba(46,91,255,0.03) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+.page { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+
+/* HEADER */
+.header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 56px; animation: fadeUp 0.7s ease both; }
+.logo-wrap { margin-bottom: 32px; }
+.logo-img { height: 28px; width: auto; filter: brightness(0) invert(1); opacity: 0.95; }
+.header-eyebrow { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--blue); margin-bottom: 16px; }
+.header h1 { font-family: 'Outfit', sans-serif; font-size: clamp(36px, 5.5vw, 58px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--white); margin-bottom: 16px; }
+.header h1 span { color: var(--blue); }
+.header-sub { font-size: 15px; font-weight: 300; color: var(--muted); line-height: 1.7; max-width: 420px; }
+
+/* FORM */
+.form-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: fadeUp 0.7s 0.1s ease both; }
+.form-section { padding: 32px 36px; border-bottom: 1px solid var(--border); }
+.form-section:last-child { border-bottom: none; }
+.section-label { font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted2); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.field-group { margin-bottom: 28px; }
+.field-group:last-child { margin-bottom: 0; }
+.field-label { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: block; }
+.field-hint { font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted2); margin-left: 8px; }
+
+/* Required field error state */
+.field-error .field-label { color: var(--red); }
+.field-error input, .field-error textarea { border-color: var(--red) !important; box-shadow: 0 0 0 3px var(--red-dim) !important; }
+.field-error .pill-row, .field-error .chip-grid { padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--red); background: var(--red-dim); }
+.error-msg { font-size: 11px; color: var(--red); margin-top: 8px; display: none; }
+.field-error .error-msg { display: block; }
+
+input[type="text"], textarea {
+  width: 100%; background: var(--card2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  padding: 14px 16px; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 400;
+  color: var(--off-white); outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="text"]::placeholder, textarea::placeholder { color: var(--muted2); }
+input[type="text"]:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-dim); }
+textarea { resize: vertical; min-height: 88px; }
+
+/* PILLS */
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  padding: 8px 16px; border-radius: 100px; border: 1px solid var(--border2); background: transparent;
+  font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 600; color: var(--muted);
+  cursor: pointer; transition: all 0.18s; user-select: none; letter-spacing: 0.03em;
+}
+.pill:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-glow); }
+.pill.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pill.multi.selected { background: var(--card2); border-color: var(--off-white); color: var(--off-white); }
+
+/* CHIPS */
+.chip-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  padding: 7px 13px; border-radius: var(--radius-xs); border: 1px solid var(--border2); background: transparent;
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--muted);
+  cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 6px;
+}
+.chip:hover { border-color: var(--off-white); color: var(--off-white); }
+.chip.selected { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+.chip-ico { font-size: 13px; opacity: 0.7; }
+
+/* SUBMIT */
+.submit-wrap { padding: 28px 36px; }
+.submit-btn {
+  width: 100%; padding: 17px; background: var(--blue); border: none; border-radius: var(--radius-sm);
+  font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #fff; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.submit-btn:hover { background: #1A46E8; transform: translateY(-1px); box-shadow: 0 12px 32px rgba(46,91,255,0.28); }
+.submit-btn:active { transform: translateY(0); box-shadow: none; }
+
+/* SLIDESHOW */
+#slideshow { display: none; }
+.slide-shell {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; animation: fadeUp 0.5s ease both; display: flex; flex-direction: column; min-height: 540px;
+}
+.slide-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--dark); gap: 12px; flex-wrap: wrap;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.topbar-logo { height: 16px; filter: brightness(0) invert(1); opacity: 0.7; }
+.topbar-divider { width: 1px; height: 16px; background: var(--border2); }
+.slide-company-name { font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; color: var(--off-white); }
+.ind-tag { padding: 3px 10px; border-radius: 100px; font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.ind-retail { background: rgba(46,91,255,0.2); color: #7B9FFF; border: 1px solid rgba(46,91,255,0.35); }
+.ind-restoration { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.25); }
+.ind-mixed { background: rgba(168,85,247,0.15); color: #C084FC; border: 1px solid rgba(168,85,247,0.25); }
+.ind-other { background: rgba(255,255,255,0.07); color: var(--muted); border: 1px solid var(--border2); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.pip-row { display: flex; gap: 5px; }
+.pip { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); transition: all 0.3s; }
+.pip.active { background: var(--blue); transform: scale(1.4); }
+.pip.done { background: var(--muted2); }
+.slide-counter { font-size: 11px; color: var(--muted2); font-weight: 500; letter-spacing: 0.05em; white-space: nowrap; }
+.slide-body { flex: 1; padding: 52px 56px; display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 600px) { .slide-body { padding: 32px 28px; } .form-section { padding: 24px 20px; } .submit-wrap { padding: 20px; } }
+.slide-eye { font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--blue); margin-bottom: 14px; }
+.slide-title { font-family: 'Outfit', sans-serif; font-size: clamp(26px, 4vw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--white); margin-bottom: 30px; }
+.feat-list { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.feat-list li { display: flex; align-items: flex-start; gap: 14px; font-size: 14px; color: var(--muted); line-height: 1.65; }
+.feat-dot { min-width: 22px; height: 22px; border-radius: 50%; background: var(--blue-dim); border: 1px solid rgba(46,91,255,0.25); display: flex; align-items: center; justify-content: center; margin-top: 1px; flex-shrink: 0; }
+.feat-dot svg { width: 10px; height: 10px; stroke: var(--blue); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.intro-sub { font-size: 14px; color: var(--muted); line-height: 1.75; margin-bottom: 28px; font-weight: 300; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 28px; }
+.stag { padding: 4px 11px; border-radius: 100px; font-size: 11px; font-weight: 600; font-family: 'Outfit', sans-serif; letter-spacing: 0.05em; }
+.stag-o { background: rgba(46,91,255,0.15); color: #7B9FFF; border: 1px solid rgba(46,91,255,0.25); }
+.stag-b { background: rgba(59,130,246,0.12); color: #60A5FA; border: 1px solid rgba(59,130,246,0.2); }
+.stag-g { background: rgba(34,197,94,0.12); color: #4ADE80; border: 1px solid rgba(34,197,94,0.2); }
+.stag-p { background: rgba(168,85,247,0.12); color: #C084FC; border: 1px solid rgba(168,85,247,0.2); }
+.toc-list { display: flex; flex-direction: column; gap: 8px; }
+.toc-item { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.toc-n { width: 22px; height: 22px; border-radius: 50%; background: var(--card2); border: 1px solid var(--border2); font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 700; color: var(--muted2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.plan-name-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--blue); padding: 7px 18px; border-radius: 100px; font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #fff; margin-bottom: 20px; align-self: flex-start; }
+.plan-desc { font-size: 14px; color: var(--muted); line-height: 1.75; margin-bottom: 24px; font-weight: 300; }
+.why-label { font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted2); margin-bottom: 14px; }
+.why-list { display: flex; flex-direction: column; gap: 10px; }
+.why-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.why-check { min-width: 18px; height: 18px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; margin-top: 2px; flex-shrink: 0; }
+.why-check svg { width: 9px; height: 9px; stroke: #fff; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.notes-quote { background: var(--card2); border: 1px solid var(--border2); border-left: 3px solid var(--blue); border-radius: var(--radius-sm); padding: 22px 24px; font-size: 14px; color: var(--muted); line-height: 1.8; font-style: italic; font-weight: 300; }
+.slide-nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border-top: 1px solid var(--border); background: var(--dark); gap: 12px; }
+.nav-edit { background: none; border: none; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--muted2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s; padding: 4px; }
+.nav-edit:hover { color: var(--muted); }
+.nav-btns { display: flex; gap: 8px; align-items: center; }
+.nav-btn { display: flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--radius-xs); font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: all 0.18s; border: 1px solid var(--border2); background: transparent; color: var(--muted); }
+.nav-btn:hover { border-color: var(--off-white); color: var(--off-white); }
+.nav-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.nav-btn.primary:hover { background: #1A46E8; border-color: #1A46E8; box-shadow: 0 6px 20px rgba(46,91,255,0.3); transform: translateY(-1px); }
+.nav-btn:disabled { opacity: 0.25; pointer-events: none; }
+.nav-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slInL { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes toastOut { from { opacity:1; transform:translateY(0); } to { opacity:0; transform:translateY(12px); } }
+.anim-fwd { animation: slIn 0.3s ease both; }
+.anim-back { animation: slInL 0.3s ease both; }
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: var(--off-white); color: var(--dark);
+  padding: 12px 20px; border-radius: var(--radius-sm);
+  font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  display: flex; align-items: center; gap: 8px;
+  z-index: 999; pointer-events: none;
+  animation: toastIn 0.25s ease both;
+}
+.toast.hide { animation: toastOut 0.25s ease both; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="header">
+    <div class="logo-wrap">
+      <img class="logo-img" src="data:image/jpeg;base64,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" alt="Hover" />
+    </div>
+    <div class="header-eyebrow">Workflow Recommender</div>
+    <h1>Find your <span>perfect</span><br>Hover setup</h1>
+    <p class="header-sub">Answer a few questions and we'll map out the features, integrations, and plan built for your business.</p>
+  </header>
+
+  <!-- FORM -->
+  <div class="form-card" id="formCard">
+
+    <!-- About You -->
+    <div class="form-section">
+      <div class="section-label">About You</div>
+      <div class="field-group" id="fg-company">
+        <label class="field-label">Company Name</label>
+        <input type="text" id="companyName" placeholder="e.g. Summit Exterior Solutions" />
+        <div class="error-msg">Please enter your company name</div>
+      </div>
+      <div class="field-group" id="fg-industry">
+        <label class="field-label">Industry</label>
+        <div class="pill-row" id="industryGroup">
+          <div class="pill" data-value="retail" onclick="selPill('industryGroup',this)">🏠 Retail</div>
+          <div class="pill" data-value="restoration" onclick="selPill('industryGroup',this)">🌪 Restoration</div>
+          <div class="pill" data-value="mixed" onclick="selPill('industryGroup',this)">⚡ Mixed</div>
+          <div class="pill" data-value="other" onclick="selPill('industryGroup',this)">🔧 Other <span style="font-weight:400;font-size:11px;opacity:0.5">e.g. Architect, Custom Builder</span></div>
+        </div>
+        <div class="error-msg">Please select your industry</div>
+      </div>
+    </div>
+
+    <!-- Workflow -->
+    <div class="form-section">
+      <div class="section-label">Workflow</div>
+      <div class="field-group" id="fg-workflow">
+        <label class="field-label">What Will You Use? <span class="field-hint">Select at least one</span></label>
+        <div class="pill-row" id="workflowGroup">
+          <div class="pill multi" data-value="measurements" onclick="togMulti(this,'workflows')">📐 Measurements</div>
+          <div class="pill multi" data-value="design" onclick="togMulti(this,'workflows')">🎨 Design</div>
+          <div class="pill multi" data-value="estimates" onclick="togMulti(this,'workflows')">🧮 Estimates</div>
+        </div>
+        <div class="error-msg">Please select at least one option</div>
+      </div>
+      <div class="field-group" id="fg-trades">
+        <label class="field-label">Potential Trades <span class="field-hint">Select at least one</span></label>
+        <div class="pill-row" id="tradesGroup">
+          <div class="pill multi" data-value="roofing" onclick="togMulti(this,'trades')">🏚 Roofing</div>
+          <div class="pill multi" data-value="siding" onclick="togMulti(this,'trades')">🏠 Siding</div>
+          <div class="pill multi" data-value="mixed" onclick="togMulti(this,'trades')">⚡ Mixed Exterior</div>
+        </div>
+        <div class="error-msg">Please select at least one trade</div>
+      </div>
+      <div class="field-group" id="fg-measuring">
+        <label class="field-label">Current Measuring Method <span class="field-hint">How do you currently measure properties?</span></label>
+        <div class="pill-row" id="measuringGroup">
+          <div class="pill" data-value="manual" onclick="selPill('measuringGroup',this)">📏 Manual / Ladder</div>
+          <div class="pill" data-value="aerial" onclick="selPill('measuringGroup',this)">🛰 Aerial / Satellite</div>
+          <div class="pill" data-value="mixed" onclick="selPill('measuringGroup',this)">⚡ Mixed Methods</div>
+        </div>
+        <div class="error-msg">Please select your current measuring method</div>
+      </div>
+    </div>
+
+    <!-- About Your Company -->
+    <div class="form-section">
+      <div class="section-label">About Your Company</div>
+      <div class="field-group" id="fg-companysize">
+        <label class="field-label">Company Size <span class="field-hint">Total team members</span></label>
+        <div class="pill-row" id="companySizeGroup">
+          <div class="pill" data-value="1-5" onclick="selPill('companySizeGroup',this)">1 – 5</div>
+          <div class="pill" data-value="6-20" onclick="selPill('companySizeGroup',this)">6 – 20</div>
+          <div class="pill" data-value="21+" onclick="selPill('companySizeGroup',this)">21+</div>
+        </div>
+        <div class="error-msg">Please select your company size</div>
+      </div>
+      <div class="field-group" id="fg-vol-complete">
+        <label class="field-label">Complete Reports / Year <span class="field-hint">Full exterior — roof, siding, gutters, windows</span></label>
+        <div class="pill-row" id="volCompleteGroup">
+          <div class="pill" data-value="0-10" onclick="selPill('volCompleteGroup',this)">0 – 10</div>
+          <div class="pill" data-value="11-50" onclick="selPill('volCompleteGroup',this)">11 – 50</div>
+          <div class="pill" data-value="51-100" onclick="selPill('volCompleteGroup',this)">51 – 100</div>
+          <div class="pill" data-value="100+" onclick="selPill('volCompleteGroup',this)">100+</div>
+        </div>
+        <div class="error-msg">Please select your approximate volume</div>
+      </div>
+      <div class="field-group" id="fg-vol-roof">
+        <label class="field-label">Roof Only Reports / Year <span class="field-hint">Roof measurements only</span></label>
+        <div class="pill-row" id="volRoofGroup">
+          <div class="pill" data-value="0-10" onclick="selPill('volRoofGroup',this)">0 – 10</div>
+          <div class="pill" data-value="11-50" onclick="selPill('volRoofGroup',this)">11 – 50</div>
+          <div class="pill" data-value="51-100" onclick="selPill('volRoofGroup',this)">51 – 100</div>
+          <div class="pill" data-value="100+" onclick="selPill('volRoofGroup',this)">100+</div>
+        </div>
+        <div class="error-msg">Please select your approximate volume</div>
+      </div>
+    </div>
+
+    <!-- Integrations -->
+    <div class="form-section">
+      <div class="section-label">Integrations</div>
+      <div class="field-group" id="fg-crm">
+        <label class="field-label">CRM <span class="field-hint">Select all that apply</span></label>
+        <div class="chip-grid" id="crmGroup">
+          <div class="chip" data-value="acculynx" onclick="togChip(this)"><span class="chip-ico">🦅</span> AccuLynx</div>
+          <div class="chip" data-value="bolster" onclick="togChip(this)"><span class="chip-ico">🔨</span> Bolster</div>
+          <div class="chip" data-value="builderprime" onclick="togChip(this)"><span class="chip-ico">🏗</span> Builder Prime</div>
+          <div class="chip" data-value="companycam" onclick="togChip(this)"><span class="chip-ico">📷</span> CompanyCam</div>
+          <div class="chip" data-value="contractorflow" onclick="togChip(this)"><span class="chip-ico">🔄</span> ContractorFlow</div>
+          <div class="chip" data-value="jobnimbus" onclick="togChip(this)"><span class="chip-ico">⚡</span> JobNimbus</div>
+          <div class="chip" data-value="jobtread" onclick="togChip(this)"><span class="chip-ico">🧵</span> JobTread</div>
+          <div class="chip" data-value="leapcrm" onclick="togChip(this)"><span class="chip-ico">🚀</span> Leap CRM</div>
+          <div class="chip" data-value="leapsalespro" onclick="togChip(this)"><span class="chip-ico">💼</span> Leap SalesPro</div>
+          <div class="chip" data-value="oneclickcontractor" onclick="togChip(this)"><span class="chip-ico">🖱</span> One Click Contractor</div>
+          <div class="chip" data-value="proline" onclick="togChip(this)"><span class="chip-ico">📞</span> ProLine</div>
+          <div class="chip" data-value="servicetitan" onclick="togChip(this)"><span class="chip-ico">⚙️</span> ServiceTitan</div>
+          <div class="chip" data-value="zuper" onclick="togChip(this)"><span class="chip-ico">🗂</span> Zuper</div>
+          <div class="chip" data-value="zapier" onclick="togChip(this)"><span class="chip-ico">⚡</span> Zapier</div>
+          <div class="chip" data-value="none" onclick="togChip(this)"><span class="chip-ico">—</span> None</div>
+        </div>
+        <div class="error-msg">Please make a selection (or choose None)</div>
+      </div>
+      <div class="field-group" id="fg-estimation">
+        <label class="field-label">Estimation Software <span class="field-hint">Select all that apply</span></label>
+        <div class="chip-grid" id="estimationGroup">
+          <div class="chip" data-value="xactimate" onclick="togChip(this)"><span class="chip-ico">📋</span> Xactimate</div>
+          <div class="chip" data-value="cotality" onclick="togChip(this)"><span class="chip-ico">🏗</span> Cotality</div>
+          <div class="chip" data-value="sumoquote" onclick="togChip(this)"><span class="chip-ico">📝</span> SumoQuote</div>
+          <div class="chip" data-value="qmax" onclick="togChip(this)"><span class="chip-ico">📐</span> QMax</div>
+          <div class="chip" data-value="scopeworx" onclick="togChip(this)"><span class="chip-ico">🔍</span> Scopeworx</div>
+          <div class="chip" data-value="restorationai" onclick="togChip(this)"><span class="chip-ico">🤖</span> Restoration AI</div>
+          <div class="chip" data-value="paradigmvendo" onclick="togChip(this)"><span class="chip-ico">🪟</span> Paradigm Vendo</div>
+          <div class="chip" data-value="spreadsheet" onclick="togChip(this)"><span class="chip-ico">📊</span> Manual / Spreadsheet</div>
+          <div class="chip" data-value="none" onclick="togChip(this)"><span class="chip-ico">—</span> None</div>
+        </div>
+        <div class="error-msg">Please make a selection (or choose None)</div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="form-section">
+      <div class="section-label">Context</div>
+      <div class="field-group">
+        <label class="field-label">Additional Notes <span class="field-hint">Optional</span></label>
+        <textarea id="notesField" placeholder="Tell us anything that helps us understand your business — current pain points, goals, how you win jobs, what slows you down. Mention specific tools, workflows, or challenges. The more context you give, the more tailored your recommendation will be."></textarea>
+      </div>
+    </div>
+
+    <div class="submit-wrap">
+      <button class="submit-btn" onclick="generate()">
+        See My Recommended Workflow
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SLIDESHOW -->
+  <div id="slideshow">
+    <div class="slide-shell">
+      <div class="slide-topbar">
+        <div class="topbar-left">
+          <img class="topbar-logo" src="data:image/jpeg;base64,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" alt="Hover" />
+          <div class="topbar-divider"></div>
+          <span class="slide-company-name" id="slideCompany"></span>
+          <span class="ind-tag" id="slideIndTag"></span>
+        </div>
+        <div class="topbar-right">
+          <div class="pip-row" id="pipRow"></div>
+          <span class="slide-counter" id="slideCounter"></span>
+        </div>
+      </div>
+      <div class="slide-body" id="slideBody"></div>
+      <div class="slide-nav">
+        <button class="nav-edit" onclick="editAnswers()">✏️ Edit answers</button>
+        <div class="nav-btns">
+          <button class="nav-btn" id="btnShare" onclick="shareLink()" title="Copy shareable link">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Share
+          </button>
+          <button class="nav-btn" id="btnPrev" onclick="go(-1)">
+            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> Back
+          </button>
+          <button class="nav-btn primary" id="btnNext" onclick="go(1)">
+            Next <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const S = { industry: null, workflows: new Set(), trades: new Set(), crms: new Set(), estimations: new Set(), volComplete: null, volRoof: null, measuring: null, companySize: null };
+let slides = [], cur = 0;
+
+const EST_CRMS = new Set(['acculynx','jobnimbus','jobtread','servicetitan','leapsalespro','builderprime','bolster','zuper','oneclickcontractor','leapcrm']);
+const LBL = { acculynx:'AccuLynx', jobnimbus:'JobNimbus', jobtread:'JobTread', leapcrm:'Leap CRM', leapsalespro:'Leap SalesPro', companycam:'CompanyCam', builderprime:'Builder Prime', contractorflow:'ContractorFlow', oneclickcontractor:'One Click Contractor', servicetitan:'ServiceTitan', bolster:'Bolster', proline:'ProLine', zuper:'Zuper', zapier:'Zapier', xactimate:'Xactimate', cotality:'Cotality', sumoquote:'SumoQuote', qmax:'QMax', scopeworx:'Scopeworx', restorationai:'Restoration AI', paradigmvendo:'Paradigm Vendo', spreadsheet:'Manual / Spreadsheet', none:'None', roofing:'Roofing', siding:'Siding', mixed:'Mixed Exterior' };
+const fmt = v => LBL[v] || v.charAt(0).toUpperCase()+v.slice(1);
+
+const CRM_VALUE = {
+  acculynx: 'AccuLynx automatically receives Hover measurement data, populates it directly into the job estimate, and links photos and 3D renderings to the AccuLynx job file — no file switching, no manual entry. Milestone-triggered workflows can fire a Hover capture request automatically based on job status.',
+  jobnimbus: 'Hover orders placed within JobNimbus deliver the measurement PDF, primary photo, and a link to the interactive 3D model directly into the contact or job record — keeping every team member on the same page without leaving the platform.',
+  jobtread: 'The Hover + JobTread integration syncs measurement PDFs, raw measurements, and photos directly into JobTread jobs. Hover measurements pull into JobTread parameters and budget plans automatically — eliminating manual takeoff entry and speeding up estimate creation.',
+  servicetitan: 'Hover measurements and photos automatically sync into ServiceTitan job records and populate Spec-Based Estimate Templates — enabling faster, more consistent proposals without toggling between platforms. Jobs can be sent from ServiceTitan to Hover in a single click.',
+  leapsalespro: 'Hover property measurements pull directly into SalesPro\'s estimation and quoting process. The measurement PDF and job photos are embedded into customer contracts, and the 3D model is viewable within the SalesPro app — enabling reps to close at the kitchen table with full visual context.',
+  builderprime: 'Hover 3D models and measurements import directly into Builder Prime, with all critical property data automatically synced — streamlining the process of creating accurate estimates and proposals without duplicate entry.',
+  bolster: 'Hover measurement data transforms into Bolster-ready dimensions, and BolsterAI automatically matches those measurements to estimate line items — generating pricing for specific materials and associated labor instantly, with no manual entry required.',
+  zuper: 'All Hover project data including measurements, photos, and spatial data import directly into Zuper jobs. Measurement data is viewable, editable, and downloadable within Zuper, with activity logs tracking every Hover data sync on the job record.',
+  oneclickcontractor: 'Hover measurements pull directly into One Click Contractor\'s in-home estimating and contract workflow — enabling reps to build accurate, locked-price estimates in minutes during the appointment and convert them to signed contracts on the spot.',
+  leapcrm: 'Hover measurement data feeds into Leap CRM\'s estimating workflow alongside supplier pricing integrations — keeping property data, material costs, and job records connected in one place without manual data transfer.',
+};
+
+// ── Selectors ──
+function selPill(g, el) {
+  document.querySelectorAll(`#${g} .pill`).forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  if(g==='industryGroup') S.industry = el.dataset.value;
+  if(g==='volCompleteGroup') { S.volComplete = el.dataset.value; clearError('fg-vol-complete'); }
+  if(g==='volRoofGroup') { S.volRoof = el.dataset.value; clearError('fg-vol-roof'); }
+  if(g==='measuringGroup') { S.measuring = el.dataset.value; clearError('fg-measuring'); }
+  if(g==='companySizeGroup') { S.companySize = el.dataset.value; clearError('fg-companysize'); }
+  clearError('fg-industry');
+}
+function togMulti(el, key) {
+  el.classList.toggle('selected');
+  const v = el.dataset.value;
+  S[key].has(v) ? S[key].delete(v) : S[key].add(v);
+  clearError(key === 'workflows' ? 'fg-workflow' : 'fg-trades');
+}
+function togChip(el) {
+  el.classList.toggle('selected');
+  const v = el.dataset.value;
+  const set = el.parentElement.id === 'crmGroup' ? S.crms : S.estimations;
+  const fgId = el.parentElement.id === 'crmGroup' ? 'fg-crm' : 'fg-estimation';
+  set.has(v) ? set.delete(v) : set.add(v);
+  clearError(fgId);
+}
+
+// ── Validation ──
+function clearError(id) { const el=document.getElementById(id); if(el) el.classList.remove('field-error'); }
+function validate() {
+  let valid = true;
+  const show = id => { document.getElementById(id).classList.add('field-error'); valid = false; };
+  if(!document.getElementById('companyName').value.trim()) show('fg-company');
+  if(!S.industry) show('fg-industry');
+  if(S.workflows.size === 0) show('fg-workflow');
+  if(S.trades.size === 0) show('fg-trades');
+  if(!S.measuring) show('fg-measuring');
+  if(!S.companySize) show('fg-companysize');
+  if(S.crms.size === 0) show('fg-crm');
+  if(S.estimations.size === 0) show('fg-estimation');
+  if(!S.volComplete) show('fg-vol-complete');
+  if(!S.volRoof) show('fg-vol-roof');
+  if(!valid) { const first=document.querySelector('.field-error'); if(first) first.scrollIntoView({behavior:'smooth',block:'center'}); }
+  return valid;
+}
+
+// ── Trade helpers ──
+function tradeScope() {
+  const t=S.trades;
+  if(t.has('mixed')||( t.has('roofing')&&t.has('siding'))) return 'full-exterior';
+  if(t.has('roofing')) return 'roofing';
+  if(t.has('siding')) return 'siding';
+  return 'full-exterior';
+}
+function tradeLabel(sc) {
+  sc=sc||tradeScope();
+  return sc==='roofing'?'roofing':sc==='siding'?'siding':'exterior';
+}
+function tradeWord(sc) {
+  sc=sc||tradeScope();
+  return sc==='roofing'?'roof':sc==='siding'?'siding':'exterior';
+}
+
+// ── Volume helpers ──
+function volScore(v) { return {'0-10':1,'11-50':2,'51-100':3,'100+':4}[v]||0; }
+function topVol() { return Math.max(volScore(S.volComplete),volScore(S.volRoof)); }
+function volJustifiesPro() {
+  if(S.volComplete==='51-100'||S.volComplete==='100+') return true;
+  if(S.volRoof==='51-100'||S.volRoof==='100+') return true;
+  if(S.volComplete==='11-50') return true;
+  return false;
+}
+
+// ── Signal extraction ──
+function signals() {
+  const ind=S.industry, wf=S.workflows, crm=S.crms, est=S.estimations;
+  const sc=tradeScope(), tl=tradeLabel(sc), tw=tradeWord(sc);
+  const hasXact=est.has('xactimate'), hasCot=est.has('cotality');
+  const hasDes=wf.has('design'), hasEst=wf.has('estimates'), hasMeas=wf.has('measurements');
+  const hasInt=crm.size>0&&!crm.has('none');
+  const hasEstSoft=est.size>0&&!est.has('none');
+  const crmWithEst=[...crm].filter(c=>EST_CRMS.has(c));
+  const crmNoEst=[...crm].filter(c=>c!=='none'&&!EST_CRMS.has(c));
+  const hasEstCRM=crmWithEst.length>0;
+  const isRest=ind==='restoration'||(ind==='mixed'&&(hasXact||hasCot));
+  const isOther=ind==='other';
+  const vol=topVol(), volPro=volJustifiesPro();
+  const measuring=S.measuring, companySize=S.companySize;
+  return { ind, wf, crm, est, sc, tl, tw, hasXact, hasCot, hasDes, hasEst, hasMeas,
+           hasInt, hasEstSoft, crmWithEst, crmNoEst, hasEstCRM, isRest, isOther, vol, volPro,
+           measuring, companySize };
+}
+
+// ── Notes NLP — keyword scoring nudges ──
+function notesSignals(notes) {
+  const n = notes.toLowerCase();
+  const nudge = { solo:0, 'growth-retail':0, 'high-volume':0, restoration:0, 'mixed-full-service':0, 'tech-stack':0, architect:0 };
+  // Restoration signals
+  if(/storm|hail|insurance|claim|adjuster|supplement|carrier|xactimate|cotality|restoration/.test(n)) nudge['restoration']+=3;
+  // Growth retail signals
+  if(/kitchen table|close|homeowner|upgrade|upsell|appointment|commission|sales rep|salesperson|in.home/.test(n)) nudge['growth-retail']+=3;
+  if(/proposal|present|signing|contract/.test(n)) nudge['growth-retail']+=1;
+  // High volume signals
+  if(/volume|per day|claims per|jobs per|daily|per tech|per rep|scale|high volume|busy/.test(n)) nudge['high-volume']+=3;
+  // Architect/blueprint signals
+  if(/blueprint|architect|cad|skp|dwg|dxf|custom home|custom build|design build|builder/.test(n)) nudge['architect']+=3;
+  // Tech stack signals
+  if(/integrat|sync|automat|workflow|platform|stack|system|connect/.test(n)) nudge['tech-stack']+=2;
+  // Solo signals
+  if(/solo|just me|one person|small|myself|by myself|independent/.test(n)) nudge['solo']+=2;
+  // Mixed signals
+  if(/both|retail and restoration|restoration and retail|mixed|two sides|dual/.test(n)) nudge['mixed-full-service']+=2;
+  return nudge;
+}
+
+// ── ARCHETYPE CLASSIFIER ──
+function classify(sig, notesNudge) {
+  notesNudge = notesNudge || {};
+  const scores = {
+    'solo': 0, 'growth-retail': 0, 'high-volume': 0,
+    'restoration': 0, 'mixed-full-service': 0, 'tech-stack': 0, 'architect': 0
+  };
+
+  // Apply notes NLP nudges first
+  Object.keys(notesNudge).forEach(k=>{ if(scores[k]!==undefined) scores[k]+=notesNudge[k]; });
+
+  // Architect / Other
+  if(sig.isOther) scores['architect'] += 10;
+
+  // Restoration signals
+  if(sig.ind==='restoration') scores['restoration'] += 8;
+  if(sig.hasXact||sig.hasCot) scores['restoration'] += 4;
+  if(sig.est.has('restorationai')) scores['restoration'] += 2;
+
+  // Growth retail signals
+  if(sig.ind==='retail') scores['growth-retail'] += 5;
+  if(sig.hasDes) scores['growth-retail'] += 4;
+  if(sig.hasEst&&!sig.hasEstCRM) scores['growth-retail'] += 3;
+  if(sig.hasInt&&!sig.hasEstCRM) scores['growth-retail'] += 2;
+
+  // Measuring method signals
+  if(sig.measuring==='manual') { scores['solo']+=2; scores['growth-retail']+=1; }
+  if(sig.measuring==='aerial') { scores['tech-stack']+=2; scores['high-volume']+=1; }
+  if(sig.measuring==='mixed') { scores['high-volume']+=1; scores['mixed-full-service']+=1; }
+
+  // Company size signals
+  if(sig.companySize==='1-5') { scores['solo']+=3; scores['growth-retail']+=1; }
+  if(sig.companySize==='6-20') { scores['growth-retail']+=2; scores['high-volume']+=1; }
+  if(sig.companySize==='21+') { scores['high-volume']+=3; scores['tech-stack']+=1; }
+
+  // High volume signals
+  if(sig.vol>=3) scores['high-volume'] += 8;
+  if(sig.vol===2) scores['high-volume'] += 4;
+
+  // Solo signals
+  if(!sig.hasInt) scores['solo'] += 3;
+  if(!sig.hasEstSoft||sig.est.has('none')) scores['solo'] += 2;
+  if(sig.wf.size===1&&sig.hasMeas) scores['solo'] += 3;
+  if(sig.vol===1) scores['solo'] += 2;
+
+  // Mixed full-service signals
+  if(sig.ind==='mixed') scores['mixed-full-service'] += 6;
+  if(sig.sc==='full-exterior') scores['mixed-full-service'] += 2;
+  if(sig.wf.size>=3) scores['mixed-full-service'] += 2;
+  if(sig.isRest&&(sig.hasDes||sig.ind==='mixed')) scores['mixed-full-service'] += 3;
+
+  // Tech-stack integrator signals
+  if(sig.hasEstCRM) scores['tech-stack'] += 6;
+  if(sig.crmWithEst.length>=2) scores['tech-stack'] += 4;
+  if(sig.hasEstSoft&&sig.hasInt) scores['tech-stack'] += 3;
+  if(sig.crm.size>=3) scores['tech-stack'] += 2;
+
+  // Suppress solo if any complexity signals
+  if(sig.hasInt||sig.vol>=2||sig.hasDes||sig.hasEst) scores['solo'] = Math.max(0, scores['solo']-4);
+
+  const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const primary = sorted[0][0];
+  const secondary = sorted[1][1]>=3 && sorted[1][0]!==primary ? sorted[1][0] : null;
+  return { primary, secondary, scores };
+}
+
+// ── ARCHETYPE CONTENT LIBRARY ──
+const ARCHETYPE = {
+
+  'solo': {
+    introTag: 'Straightforward & Practical',
+    measTitle: 'Accurate Measurements Without the Hassle',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='manual') return sig.sc==='roofing'
+        ? 'Swap the ladder and tape measure for your phone — Hover captures accurate roof measurements in minutes, without the risk or the time.'
+        : sig.sc==='siding'
+        ? 'Swap manual siding measuring for your phone — Hover captures accurate wall and facade measurements in minutes, no tape measure needed.'
+        : 'Swap manual measuring for your phone — Hover captures accurate roof and siding measurements in minutes, no ladder required.';
+      if(method==='aerial') return sig.sc==='roofing'
+        ? 'You\'re paying for aerial roof reports — Hover captures on-site during the appointment itself and delivers the same accuracy at a lower cost, with 3D visualization you can show the homeowner right there.'
+        : 'You\'re using aerial measurement tools — Hover captures on-site during the visit and delivers the same accuracy, adding 3D visualization and a faster path from capture to estimate.';
+      return sig.sc==='roofing'
+        ? 'Hover gives you one consistent on-site workflow — capture roof photos at the property and get accurate measurements back the same day.'
+        : 'Hover gives you one consistent on-site workflow — capture property photos during the visit and get accurate measurements back the same day.';
+    },
+    measCore: (sig) => [
+      sig.sc==='roofing'
+        ? 'Accurate roof facets, pitch, eaves, ridges, and total area — calculated from photos taken at the property, delivered same day'
+        : sig.sc==='siding'
+        ? 'Accurate wall area, openings, trim lengths, and coverage data — calculated from on-site photos, delivered same day'
+        : 'Complete roof and wall measurements from one on-site capture — delivered same day, ready to build your estimate',
+      'Eliminates manual measuring, ladder time, and the cost of third-party measurement services',
+      'Downloadable PDF reports you can share with suppliers and homeowners once measurements are delivered',
+    ],
+    designOpener: 'Show homeowners what their home will look like before they commit — right at the appointment.',
+    estOpener: (sig) => `Build accurate ${sig.tw} estimates from your measurements in minutes — no spreadsheet required.`,
+    planIntro: (sig,plan) => plan==='Hover Starter'
+      ? `Hover Starter is built for exactly where you are — pay per job, no annual commitment, and your first 3 projects are free.`
+      : `Hover Pro starts paying for itself quickly — even at modest volume, the per-job savings and included features outpace the $999/year cost.`,
+  },
+
+  'growth-retail': {
+    introTag: 'Close More Jobs, Win More Business',
+    measTitle: 'Capture On-Site, Close the Same Day',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='manual') return sig.sc==='roofing'
+        ? 'Stop climbing roofs to measure — your rep captures accurate roof measurements on-site from their phone in minutes, then uses that data to build and present an estimate before leaving the property.'
+        : sig.sc==='siding'
+        ? 'Stop manual measuring on-site — your rep captures accurate siding measurements from their phone in minutes, then builds an estimate from that data before the conversation ends.'
+        : 'Stop manual measuring — capture full exterior measurements on-site from your phone, then build and present a complete proposal the same day.';
+      if(method==='aerial') return sig.sc==='roofing'
+        ? 'You\'re paying for aerial roof reports ordered ahead of time — Hover captures measurements on-site during the appointment itself, then adds 3D visualization and on-site design that closes jobs the same visit.'
+        : 'You\'re ordering aerial reports ahead of appointments — Hover shifts that capture to the appointment itself, adding 3D visualization and on-site design that keeps homeowners engaged and closes jobs faster.';
+      return sig.sc==='roofing'
+        ? 'Capture accurate roof measurements on-site from your phone — then use that data to build an estimate and present a proposal before you leave the property.'
+        : sig.sc==='siding'
+        ? 'Capture accurate siding measurements on-site from your phone — then use that data to build an estimate and present a proposal before you leave the property.'
+        : 'Capture accurate full exterior measurements on-site — then use that data to build and present a complete proposal the same day.';
+    },
+    measCore: (sig) => [
+      sig.sc==='roofing'
+        ? 'Roof facet measurements, pitch, waste factor, and material quantities — calculated automatically from photos taken at the property'
+        : sig.sc==='siding'
+        ? 'Wall area, window and door openings, trim, and coverage calculations — calculated automatically from photos taken on-site'
+        : 'Roof and siding measurements captured together on-site — everything needed for a complete exterior proposal in one visit',
+      'Eliminates ladder time, third-party report costs, and the delay between site visit and estimate delivery',
+      'Measurement data flows directly into estimates and proposals — your rep can present numbers the same day as capture',
+    ],
+    designOpener: 'The single most powerful close tool in your sales process — homeowners who see their home redesigned don\'t walk away.',
+    estOpener: (sig) => `Professional ${sig.tw} estimates and branded proposals in minutes — built from your measurements automatically.`,
+    planIntro: (sig,plan) => `Hover Pro is built for contractors at your stage — the unlimited design jobs, estimates, and CRM sync are what turn Hover from a measurement tool into a full sales platform.`,
+  },
+
+  'high-volume': {
+    introTag: 'Built for Scale — Every Job, Every Day',
+    measTitle: 'Speed and Accuracy at Production Volume',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='manual') return 'At your volume, manual measuring is your biggest bottleneck — Hover turns a multi-hour site task into a 15-minute smartphone capture, at scale.';
+      if(method==='aerial') return 'You\'re investing in aerial reports at scale — Hover captures on-site during the appointment and delivers comparable accuracy at a lower per-job cost, with volume discounts that compound as you grow.';
+      return 'At your volume, measurement speed and accuracy directly impact your bottom line — Hover\'s on-site smartphone capture eliminates the bottlenecks.';
+    },
+    measCore: (sig) => [
+      'Smartphone photo capture turns a multi-hour site measurement into a 15-minute task — per job, every job',
+      sig.sc==='roofing'
+        ? 'Roof-only reports as low as $34/job on Pro — at your volume, the difference from Starter adds up to real money fast'
+        : sig.sc==='siding'
+        ? 'Full exterior reports as low as $69/job on Pro — at your volume, the per-job savings cover the subscription and then some'
+        : 'Full exterior reports as low as $69/job on Pro — volume discounts compound across every job you run',
+      'Simple structure jobs (garages, sheds, small homes) are completely free on Pro — significant at scale',
+      'Parallel capture: multiple techs running Hover jobs simultaneously under one organization account',
+    ],
+    designOpener: 'At scale, design pays for itself — homeowners who see the visualization upgrade more often and sign faster.',
+    estOpener: (sig) => `At your volume, automated ${sig.tw} estimation isn't just convenient — it's a competitive advantage.`,
+    planIntro: (sig,plan) => `At your volume, Hover Pro isn't a question — it's the only plan that makes financial sense. The per-job savings alone recover the $999/year subscription, and everything else — free Simple Structure jobs, unlimited estimates, CRM sync — is upside on top of that.`,
+  },
+
+  'restoration': {
+    introTag: 'Documentation Speed. Claim Accuracy.',
+    measTitle: 'Measurement-Backed Claims Documentation',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='manual') return 'Replace manual roof and damage inspections with structured, smartphone-based captures — faster on-site, stronger documentation, fewer adjuster revisions.';
+      if(method==='aerial') return 'You\'re using aerial reports for claims documentation — Hover adds on-site photo capture and 3D modeling to your process, giving adjusters more than just measurements.';
+      return 'Replace manual inspections with structured, measurement-backed documentation that holds up with any adjuster.';
+    },
+    measCore: (sig) => [
+      sig.sc==='roofing'
+        ? 'Accurate roof measurements — facets, pitch, eaves, ridges, total area — ready for claim documentation in minutes, not hours'
+        : sig.sc==='siding'
+        ? 'Accurate facade measurements — wall area, openings, trim — structured for siding claim documentation and supplement support'
+        : 'Full exterior measurements — roof and wall surfaces — supporting multi-trade claims with a single capture',
+      'Complete documentation package: annotated photos, 3D model, and measurement report in one shareable file',
+      sig.hasXact
+        ? 'Measurement data feeds directly into Xactimate — line items auto-populate with no re-entry, no reconciliation errors'
+        : sig.hasCot
+        ? 'Measurement data feeds directly into Cotality — no re-entry, no copy-paste, clean data into every claim'
+        : 'Measurement reports formatted for adjuster review — reducing back-and-forth on every claim',
+    ],
+    designOpener: 'For mixed-workflow operations, design closes the retail side while documentation wins the restoration side.',
+    estOpener: (sig) => `Scope accuracy on restoration claims starts with measurement accuracy — Hover feeds ${sig.hasXact?'Xactimate':sig.hasCot?'Cotality':'your estimation workflow'} automatically.`,
+    planIntro: (sig,plan) => plan==='Hover Starter'
+      ? `Hover Starter covers the core restoration workflow — Xactimate and Cotality estimatics integrations are included on both plans, so you get the documentation and claim speed without the annual commitment.`
+      : `Hover Pro gives your restoration operation the full package — estimatics integration, CRM sync, volume discounts, and free Simple Structure jobs that compound as your claim count grows.`,
+  },
+
+  'mixed-full-service': {
+    introTag: 'One Platform. Both Workflows.',
+    measTitle: 'One Capture Tool for Every Job Type',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='manual') return `Manual measuring works until it doesn't — at your scale across both retail and restoration, Hover replaces that inconsistency with one reliable smartphone-based workflow for every ${sig.tw} job.`;
+      if(method==='aerial') return `You're ordering aerial reports for parts of your workflow — Hover shifts that capture on-site to the appointment itself, consolidating into one tool that serves both your retail visits and your restoration claims.`;
+      return `Whether it's a retail sales appointment or an insurance claim, Hover gives your team one consistent measurement tool for every ${sig.tw} job.`;
+    },
+    measCore: (sig) => [
+      sig.sc==='full-exterior'
+        ? 'Full exterior measurements — roof facets, siding surfaces, openings, gutters — captured from smartphone photos in minutes'
+        : `Accurate ${sig.tw} measurements captured from smartphone photos in minutes — no separate tools for retail vs. restoration`,
+      'Retail appointments: capture on-site, get measurements back same day, build and deliver the estimate before the homeowner hears from a competitor',
+      sig.hasXact||sig.hasCot
+        ? `Restoration claims: measurements feed directly into ${sig.hasXact?'Xactimate':sig.hasCot?'Cotality':'your claims workflow'} with no re-entry`
+        : 'Restoration claims: measurement reports structured for adjuster review and documentation packages',
+      'One platform, one training investment, one subscription — instead of different tools for different job types',
+    ],
+    designOpener: 'On the retail side, design closes jobs. On the restoration side, documentation wins supplements. Hover handles both.',
+    estOpener: (sig) => `Estimates for retail proposals and documentation for restoration claims — both built from the same Hover measurement.`,
+    planIntro: (sig,plan) => `Hover Pro is the natural fit for a mixed operation — it's the only plan that handles retail design and estimation, restoration documentation, CRM sync, and the volume discounts that matter when both sides of your business are running jobs.`,
+  },
+
+  'tech-stack': {
+    introTag: 'Hover as Your Measurement Foundation',
+    measTitle: 'Accurate Measurements Into Every Tool You Use',
+    measOpener: (sig) => {
+      const method = sig.measuring;
+      if(method==='aerial') return `You're already using aerial measurement services — Hover complements that with on-site smartphone capture that adds 3D visualization, photo documentation, and same-day delivery, then feeds all of it into your connected platforms automatically.`;
+      if(method==='manual') return `Manual measuring is a single point of failure in your tech stack — Hover replaces it with smartphone-based capture that feeds accurate property data into every connected platform automatically.`;
+      return `You've built a tech stack that works — Hover plugs into it as the measurement layer, feeding accurate property data into every downstream tool automatically.`;
+    },
+    measCore: (sig) => [
+      `${sig.sc==='roofing'?'Roof':sig.sc==='siding'?'Siding':'Exterior'} measurements captured from smartphone photos flow directly into your existing workflow — no manual export, no copy-paste, no re-entry`,
+      'Hover acts as your single source of truth for property data — accurate dimensions that every other tool downstream relies on',
+      'Eliminates the measurement errors that compound through estimates, proposals, and material orders',
+      'One capture feeds all your connected platforms — measurements, photos, and 3D model available everywhere simultaneously',
+    ],
+    designOpener: 'Even with a full stack in place, Hover\'s 2D Design is the one capability most tools don\'t offer — and it closes jobs.',
+    estOpener: (sig) => `Your estimation tools are already in place — Hover makes them more accurate by feeding precise ${sig.tw} measurements directly in.`,
+    planIntro: (sig,plan) => `Hover Pro is the only plan that connects to your existing stack — CRM integrations, API access, and advanced exports are all Pro-only. At your level of tooling, Starter would immediately hit walls.`,
+  },
+
+  'architect': {
+    introTag: 'Precision Without the Site Visit',
+    measTitle: 'Blueprint-Driven Measurements for Design & Documentation',
+    measOpener: (sig) => 'Upload blueprints and get accurate 3D property models and measurements — no site visit, no photo capture, no manual measuring.',
+    measCore: (sig) => [
+      sig.sc==='roofing'
+        ? 'Precise roof geometry — facet area, pitch, eave lengths, ridge lines — extracted directly from blueprint data'
+        : sig.sc==='siding'
+        ? 'Accurate wall surfaces, facade dimensions, and opening measurements extracted directly from blueprint data'
+        : 'Complete exterior measurements — roof geometry, wall surfaces, openings, and trim — all derived from your blueprint upload',
+      'Export completed Hover properties into SKP, DWG, and DXF formats for immediate use in your CAD workflow — Pro only',
+      'Eliminates manual site measuring and reduces the need for repeat site visits during design and documentation phases',
+      'Accurate physical property data to validate designs against before construction begins',
+    ],
+    designOpener: 'Visualize material and finish selections on the actual property model — a powerful client communication tool before a single nail is driven.',
+    estOpener: (sig) => 'Accurate measurements from your blueprints feed directly into material quantity calculations — reducing specification errors before the project starts.',
+    planIntro: (sig,plan) => `Hover Pro is the only option for your workflow — CAD export formats (SKP, DWG, DXF) are exclusively Pro, and blueprint jobs are the highest-cost report type, meaning Pro's volume discounts pay off fast. At even 6 blueprint jobs per year, the $999 subscription recovers itself.`,
+  },
+};
+
+// ── BLENDED CONTENT HELPER ──
+// Picks content from primary archetype, blends in secondary nuance where it adds value
+function blend(primary, secondary, key, ...args) {
+  const pContent = ARCHETYPE[primary]?.[key];
+  const sContent = ARCHETYPE[secondary]?.[key];
+  if(!pContent) return null;
+  const result = typeof pContent === 'function' ? pContent(...args) : pContent;
+  return result;
+}
+
+// ── PLAN ROUTING (archetype-aware) ──
+function routePlan(sig, archetype) {
+  const { ind, hasDes, hasEst, hasInt, hasXact, hasCot, isRest, isOther, volPro, sc, tl } = sig;
+  const { primary } = archetype;
+  const A = ARCHETYPE[primary];
+
+  let planName, planDesc, planWhy;
+
+  // Volume savings line — dynamic per volume range
+  function volLine() {
+    const vc=S.volComplete, vr=S.volRoof;
+    if(vc==='100+'||vr==='100+') return 'At your volume, Pro\'s discounts (up to 30% off per job) and free Simple Structure jobs create compounding annual savings that far exceed the $999 subscription cost';
+    if(vc==='51-100'||vr==='51-100') return 'At 51–100 jobs per year, Pro\'s per-job savings recover the $999 subscription and continue saving — Starter spend at this volume significantly exceeds Pro\'s total annual cost';
+    if(vc==='11-50') return 'At 11–50 complete reports per year, Pro\'s discounted pricing (as low as $69 vs. $99 on Starter) recovers the $999 subscription and puts savings back on every job from there';
+    if(vr==='11-50') return 'At 11–50 roof-only reports per year, Pro\'s discounted pricing begins offsetting the $999 subscription — any complete reports on top accelerate the break-even further';
+    return 'At your current volume, Starter\'s pay-as-you-go pricing keeps costs lean — Pro becomes the clear financial winner once you cross ~11 complete reports or ~17 roof-only reports per year';
+  }
+
+  // Architect — always Pro
+  if(isOther) {
+    planName='Hover Pro';
+    planDesc = A.planIntro(sig, planName);
+    planWhy = [
+      'CAD export formats (SKP, DWG, DXF) are Pro-only — a hard requirement for architectural and custom build workflows',
+      'Blueprint jobs are the highest-cost report type — Pro\'s $999 subscription recovers itself at as few as 6 blueprint jobs per year',
+      'Full export access on Pro: PDF, XLS, XML, JSON, ESX, SKP, DWG, DXF — vs. PDF and ESX only on Starter',
+    ];
+
+  // Restoration — nuanced Starter path exists
+  } else if(isRest) {
+    if(hasInt || volPro || hasDes) {
+      planName='Hover Pro';
+      planDesc = A.planIntro(sig, planName);
+      planWhy = ['Estimatics integration (Xactimate / Cotality) is available on both plans — but Pro unlocks full CRM sync and API access for end-to-end automation'];
+      if(hasInt) planWhy.push('CRM integrations are Pro-only — Starter cannot connect to your existing platform');
+      if(hasDes) planWhy.push('Unlimited Instant 2D Design jobs are Pro-only — essential if your retail side uses design to close jobs');
+      planWhy.push(volLine());
+      planWhy.push('Simple structure jobs are free on Pro — meaningful cost reduction at restoration volume');
+    } else {
+      planName='Hover Starter';
+      planDesc = A.planIntro(sig, planName);
+      planWhy = [
+        'Xactimate and Cotality estimatics integration is fully available on Starter — no upgrade needed for the core restoration workflow',
+        'No CRM integrations in your stack means Starter covers everything you\'ve selected without hitting Pro-only walls',
+        volLine(),
+        'Worth noting: project history expires after 6 months on Starter — if claim records and audit trails matter, Pro retains full history',
+      ];
+    }
+
+  // Retail / Mixed / High-volume — volume-aware routing
+  } else if(hasDes || hasEst || hasInt || volPro) {
+    planName='Hover Pro';
+    planDesc = A.planIntro(sig, planName);
+    planWhy = [];
+    if(hasDes) planWhy.push('Unlimited Instant 2D Design jobs — Starter caps at 3, which breaks any repeatable on-site sales process');
+    if(hasEst && !sig.hasEstCRM) planWhy.push('Unlimited material lists, estimates, and proposals — Starter caps at 3, making it unworkable as a primary estimation workflow');
+    if(hasInt) planWhy.push('CRM and software integrations are Pro-only — Starter cannot connect to your existing tech stack');
+    // Expedited savings only relevant for retail/mixed customers with design or estimates
+    if((ind==='retail'||ind==='mixed') && (hasDes||hasEst)) {
+      planWhy.push('Expedited delivery is 50% cheaper on Pro — $19/scan instead of $39. If your team runs even 2 expedited jobs per week, Pro saves you over $2,000/year on expedited alone, on top of everything else. For a sales team built around closing on-site, this isn\'t a minor detail.');
+    }
+    planWhy.push(volLine());
+    planWhy.push(`Simple structure ${sc==='roofing'?'roof':sc==='siding'?'siding':'exterior'} jobs are free on Pro — cost savings that compound at any real volume`);
+
+  // Starter — genuinely low signal across the board
+  } else {
+    planName='Hover Starter';
+    planDesc = A.planIntro(sig, planName);
+    planWhy = [
+      'Measurements-only workflow fits cleanly within Starter\'s feature set — no Pro-only gates apply to your selections',
+      'No CRM or estimation integrations selected means Starter covers everything you\'re asking for right now',
+      volLine(),
+      'Worth knowing: project access expires after 6 months on Starter — upgrade to Pro once volume or complexity justifies the $999/year',
+    ];
+  }
+
+  return { planName, planDesc, planWhy };
+}
+
+// ── MEASUREMENT SLIDE BUILDER (archetype-aware) ──
+function buildMeasSlide(sig, archetype) {
+  const { ind, est, sc, hasXact, hasCot, isOther, isRest } = sig;
+  const { primary } = archetype;
+  const A = ARCHETYPE[primary];
+
+  // Blueprint profile — unique path regardless of archetype
+  if(isOther) {
+    return {
+      type:'feat', eye:'Core Feature',
+      title: ARCHETYPE['architect'].measTitle,
+      feats: ARCHETYPE['architect'].measCore(sig)
+    };
+  }
+
+  const opener = blend(primary, archetype.secondary, 'measOpener', sig);
+  const core = A.measCore(sig);
+
+  // Inject restoration-specific feed line if relevant
+  if(isRest) {
+    const feedLine = hasXact
+      ? 'Measurement data feeds directly into Xactimate — line items auto-populate with no re-entry or reconciliation errors'
+      : hasCot
+      ? 'Measurement data feeds directly into Cotality — clean, structured data into every claim with no manual transfer'
+      : 'Structured measurement reports formatted for adjuster review — reducing back-and-forth on every claim';
+    if(!core.some(f=>f.includes('Xactimate')||f.includes('Cotality')||f.includes('adjuster'))) core.push(feedLine);
+  }
+
+  // Inject expedited close bullet for retail/mixed customers with design or estimates — the 1-call close path
+  const isRetailWorkflow = (ind==='retail'||ind==='mixed') && !isRest;
+  const wantsToClose = sig.hasDes || sig.hasEst;
+  if(isRetailWorkflow && wantsToClose) {
+    core.push('Hover supports closing on-site: capture photos at the appointment, add expedited delivery, and measurements come back fast — roof-only reports typically within 60 minutes, complete reports within 90. Your rep builds the estimate, presents the proposal, and collects a signature before the competition even knows there was a lead. Pro makes this repeatable at $19/scan vs. $39 on Starter.');
+  }
+
+  return {
+    type:'feat', eye:'Core Feature',
+    title: A.measTitle,
+    feats: [opener, ...core]
+  };
+}
+
+// ── DESIGN SLIDE BUILDER (archetype-aware) ──
+function buildDesignSlide(sig, archetype) {
+  const { sc, ind, hasDes, hasEst, isRest } = sig;
+  const A = ARCHETYPE[archetype.primary];
+  const opener = A.designOpener;
+  const isRetailWorkflow = (ind==='retail'||ind==='mixed') && !isRest;
+
+  const feats = [
+    opener,
+    'Instant 2D Design launches immediately after photo capture — no waiting for 3D processing to complete',
+    sc==='roofing'
+      ? 'Show homeowners different shingle colors and roofing products on their actual home in real time during the appointment'
+      : sc==='siding'
+      ? 'Show homeowners different siding profiles, colors, and materials on their actual home in real time during the appointment'
+      : 'Show homeowners color and material options for roof and siding on their actual home — all in one appointment',
+    'Emotional investment before you leave the job site — the single biggest driver of same-day closes',
+    'Design selections carry over directly to the 3D model once processing finishes',
+  ];
+
+  // Add expedited + design = on-site close path for retail customers
+  if(isRetailWorkflow) {
+    feats.push('Closing on-site isn\'t a lucky outcome with Hover — it\'s a repeatable process. Instant 2D Design keeps the homeowner engaged while expedited delivery brings measurements back fast: roof-only reports within 60 minutes, complete reports within 90. By the time most contractors are driving away to "write up a quote," your rep already has a signed contract.');
+  }
+
+  feats.push('Pro Plan: Unlimited design jobs — Starter caps at 3, making it unscalable as a repeatable sales tool');
+
+  return { type:'feat', eye:'Sales Accelerator', title:'Instant 2D Design & 3D Visualization', feats };
+}
+
+// ── ESTIMATION SLIDE BUILDER (archetype-aware) ──
+function buildEstSlide(sig, archetype) {
+  const { est, sc, tw, tl, hasXact, hasCot, hasEstCRM, crmWithEst } = sig;
+  const A = ARCHETYPE[archetype.primary];
+  const opener = typeof A.estOpener === 'function' ? A.estOpener(sig) : A.estOpener;
+
+  if(hasEstCRM) {
+    const crmNames = crmWithEst.map(fmt).join(', ');
+    return {
+      type:'feat', eye:'Estimation — A Note', title:'Hover Estimates & Your Existing Workflow',
+      feats: [
+        `You're already running estimation inside ${crmNames} — Hover isn't here to replace that workflow.`,
+        `The real value is Hover's ${tw} measurement accuracy feeding into your existing estimation tools automatically — eliminating manual entry and reducing material calculation errors at the source.`,
+        archetype.primary==='tech-stack'
+          ? 'Think of Hover as the measurement foundation your entire stack sits on — accurate inputs mean accurate outputs everywhere downstream.'
+          : 'That said, Hover can generate material lists, estimates, and proposals natively — worth knowing if you ever want to consolidate.',
+        'Hover could potentially replace your CRM\'s estimating workflow entirely — something worth evaluating as your operation evolves.',
+        'Pro Plan: Unlimited native estimates and proposals available whenever you want to leverage them.',
+      ]
+    };
+  }
+
+  const estSoftwares = [...est].filter(e=>e!=='none'&&e!=='spreadsheet');
+  if(estSoftwares.length>0) {
+    const feats = [
+      opener,
+      `${sc==='roofing'?'Roof material quantities':sc==='siding'?'Siding material quantities':'Material quantities'} pulled automatically from Hover measurements — no manual input required`,
+    ];
+    if(hasXact) feats.push('Xactimate line items auto-populated from Hover measurements — faster, cleaner claim cycles with no re-entry');
+    if(hasCot) feats.push('Cotality integration for restoration estimate accuracy and insurer alignment');
+    if(est.has('sumoquote')) feats.push('SumoQuote sync: Hover measurements flow directly into branded, professional proposals');
+    if(est.has('qmax')) feats.push('QMax connects Hover measurements to material quantity calculations automatically');
+    if(est.has('scopeworx')) feats.push('Scopeworx integration for detailed scope-of-loss documentation backed by Hover data');
+    if(est.has('restorationai')) feats.push('Restoration AI pairing accelerates damage identification and scope generation from Hover captures');
+    if(est.has('paradigmvendo')) feats.push('Paradigm Vendo connects window and door measurements to product configuration and quoting');
+    return { type:'feat', eye:'Estimation', title:'Automated Material & Cost Estimates', feats };
+  }
+
+  // No estimation software — full showcase, archetype-toned
+  return {
+    type:'feat', eye:'Estimation', title:'Automated Material & Cost Estimates',
+    feats: [
+      opener,
+      sc==='roofing'
+        ? est.has('spreadsheet')
+          ? 'Replaces your manual spreadsheet roof estimation — material quantities, waste factor, and coverage calculations applied automatically from Hover measurements'
+          : 'Roof material quantities — shingles, underlayment, ridge cap, accessories — calculated automatically with waste factor applied'
+        : sc==='siding'
+        ? est.has('spreadsheet')
+          ? 'Replaces your manual spreadsheet siding estimation — wall area, coverage, and trim calculations applied automatically from Hover measurements'
+          : 'Siding material quantities — panels, trim, J-channel, accessories — calculated automatically with coverage applied'
+        : est.has('spreadsheet')
+          ? 'Replaces manual spreadsheet estimation for both roof and siding — all material quantities calculated automatically from Hover measurements'
+          : `Complete ${tl} material quantities calculated automatically — roof and siding materials with waste and coverage applied`,
+      'Add labor, fees, markups, and taxes in one step — then produce branded proposals ready to present at the appointment',
+      archetype.primary==='growth-retail'||archetype.primary==='high-volume'
+        ? 'Good / Better / Best pricing options let homeowners self-select their tier — increasing average job size without pressure'
+        : 'Proposal-ready output shareable with homeowners, adjusters, or suppliers from your phone',
+      'Pro Plan: Unlimited estimates and proposals — Starter caps at 3, which breaks any real volume workflow',
+    ]
+  };
+}
+
+// ── CRM SLIDE BUILDER (archetype-aware) ──
+function buildCRMSlide(sig, archetype) {
+  const { crm, tl, tw, crmWithEst, crmNoEst, hasEstCRM } = sig;
+  const allCRMs = [...crm].filter(c=>c!=='none');
+  const isPrimTech = archetype.primary==='tech-stack';
+
+  const eyebrow = isPrimTech ? 'Your Tech Stack' : 'CRM & Platform Sync';
+  const title = isPrimTech
+    ? 'How Hover Plugs Into Your Existing Workflow'
+    : `Connected ${tl.charAt(0).toUpperCase()+tl.slice(1)} Workflow — Start to Finish`;
+
+  const feats = [];
+
+  if(isPrimTech) {
+    feats.push(`Hover connects to ${allCRMs.map(fmt).join(', ')} — measurement data, photos, and 3D models sync automatically without leaving your existing workflow.`);
+    feats.push('Hover functions as the measurement layer your entire stack sits on — accurate property data flowing into every connected tool simultaneously.');
+  } else {
+    feats.push(`Connected to ${allCRMs.map(fmt).join(', ')} — Hover syncs ${tl} jobs automatically, eliminating duplicate data entry across your team.`);
+    feats.push('Measurement reports, designs, and estimates attach directly to your CRM records in real time — every team member sees the full picture.');
+  }
+
+  // CRM-specific integration value bullets
+  crmWithEst.forEach(c => { if(CRM_VALUE[c]) feats.push(CRM_VALUE[c]); });
+
+  // Non-estimation CRM specifics
+  crmNoEst.forEach(c => {
+    if(c==='companycam') feats.push('CompanyCam: job photos, Hover 3D models, and field documentation unified in one shareable place — eliminating separate photo management');
+    if(c==='contractorflow') feats.push(`ContractorFlow: Hover photos, measurements, and material lists link automatically for a faster path from ${tl} site to signed contract`);
+    if(c==='proline') feats.push('ProLine: Hover measurement data and reports connect to your pipeline and communication workflow seamlessly');
+    if(c==='zapier') feats.push('Zapier: connect Hover to thousands of additional apps — automate capture requests, status updates, and data routing across your entire business');
+  });
+
+  // Workflow loop line for contractor CRMs
+  if(crm.has('jobnimbus')||crm.has('acculynx')||crm.has('builderprime')||crm.has('contractorflow')||crm.has('jobtread')||crm.has('proline')) {
+    if(!isPrimTech) feats.push(`Full contractor loop: lead → inspection → proposal → signed contract, all connected in one ${tl} workflow without switching platforms`);
+  }
+  if(crm.has('leapcrm')||crm.has('leapsalespro')||crm.has('oneclickcontractor')) {
+    feats.push('Sales CRM sync: Hover measurements and designs flow directly into your proposal and close workflow — reps arrive at every appointment ready to close');
+  }
+  if(crm.has('servicetitan')) feats.push('ServiceTitan: Hover job data connects to dispatch, invoicing, and customer management — the full job lifecycle in one platform');
+
+  feats.push('CRM and platform integrations are Pro-only — this capability is not available on Starter');
+
+  return { type:'feat', eye: eyebrow, title, feats };
+}
+
+// ── RESTORATION CLAIMS SLIDE (archetype-aware) ──
+function buildRestSlide(sig, archetype) {
+  const { sc, hasXact, hasCot } = sig;
+  const isHV = archetype.primary==='high-volume'||archetype.secondary==='high-volume';
+  const isMixed = archetype.primary==='mixed-full-service'||sig.ind==='mixed';
+
+  return {
+    type:'feat', eye:'Restoration Workflow', title: isHV ? 'Claims at Scale — Speed Without Sacrifice' : 'Claims Documentation That Wins',
+    feats: [
+      sc==='roofing'
+        ? isHV ? 'Handle more roof claims per tech per day — smartphone photo capture replaces manual inspection time on every job'
+          : 'Smartphone photo capture of the roof replaces time-consuming manual inspections — get in, capture, and move on'
+        : sc==='siding'
+        ? isHV ? 'Handle more siding claims per tech per day — smartphone photo capture replaces manual damage inspection time'
+          : 'Smartphone photo capture of siding and facade damage replaces manual inspections — structured documentation from every angle'
+        : isHV ? 'Handle more full exterior claims per tech per day — one capture covers roof and siding damage simultaneously'
+          : 'Smartphone photo capture of the full exterior replaces manual roof and siding inspections — one visit, complete documentation',
+      'Complete documentation package: annotated photos, measurements, and adjuster-ready reports in one shareable file',
+      hasXact
+        ? 'Measurement data auto-populates Xactimate line items — faster claim cycles with fewer adjuster corrections'
+        : hasCot
+        ? 'Measurement data feeds directly into Cotality — clean, structured data into every claim with no manual transfer'
+        : 'Measurement-backed evidence reduces adjuster back-and-forth — verifiable data behind every line item',
+      isMixed
+        ? 'The same Hover capture that feeds your restoration claim also supports upsell conversations on the retail side — one visit, two opportunities'
+        : 'Built for volume — documentation consistency improves across every tech on your team, not just your best performers',
+      `Simple structure ${sc==='siding'?'exterior':'roof'} jobs are free on Pro — meaningful savings as claim count grows`,
+    ]
+  };
+}
+
+// ── MAIN SLIDE BUILDER ──
+function buildSlides(company, notes) {
+  const sig = signals();
+  const notesNudge = notes ? notesSignals(notes) : {};
+  const archetype = classify(sig, notesNudge);
+  const { ind, wf, crm, est, sc, tl, tw, hasXact, hasCot, hasDes, hasEst, hasMeas,
+          hasInt, isRest, isOther } = sig;
+  const { planName, planDesc, planWhy } = routePlan(sig, archetype);
+  const A = ARCHETYPE[archetype.primary];
+
+  // Tags
+  const tags=[];
+  [...wf].forEach(w=>tags.push({l:fmt(w),c:'stag-o'}));
+  [...S.trades].forEach(t=>tags.push({l:fmt(t),c:'stag-p'}));
+  [...crm].filter(c=>c!=='none').forEach(c=>tags.push({l:fmt(c),c:'stag-b'}));
+  [...est].filter(e=>e!=='none').forEach(e=>tags.push({l:fmt(e),c:'stag-g'}));
+  if(S.volComplete&&S.volComplete!=='0-10') tags.push({l:`${S.volComplete} complete/yr`,c:'stag-o'});
+  if(S.volRoof&&S.volRoof!=='0-10') tags.push({l:`${S.volRoof} roof-only/yr`,c:'stag-o'});
+
+  const result = [];
+
+  // TOC
+  const toc=[];
+  if(hasMeas||wf.size===0) toc.push('3D Measurements & Takeoffs');
+  if(hasDes&&(ind==='retail'||ind==='mixed')) toc.push('Instant 2D Design & Visualization');
+  if(isOther) toc.push('Blueprint Uploads & CAD Export');
+  if(hasEst) toc.push('Estimates & Material Lists');
+  if(hasInt) toc.push('CRM & Platform Integrations');
+  if(isRest) toc.push('Claims Documentation & Speed');
+  if(notes) toc.push('Your Notes');
+  toc.push(`Recommended Plan: ${planName}`);
+
+  // Intro — archetype-aware subtitle
+  const archetypeLabel = A.introTag;
+  result.push({
+    type:'intro',
+    eye: archetypeLabel,
+    title:`Here's what Hover\ncan do for ${company}`,
+    tags, toc
+  });
+
+  // Measurements
+  if(hasMeas||wf.size===0) result.push(buildMeasSlide(sig, archetype));
+
+  // Design (retail / mixed)
+  if(hasDes&&(ind==='retail'||ind==='mixed')) result.push(buildDesignSlide(sig, archetype));
+
+  // Blueprint CAD (Other)
+  if(isOther) result.push({
+    type:'feat', eye:'Architect & Custom Build Workflow', title:'Blueprint Uploads & CAD Export',
+    feats:[
+      'Upload blueprint files to generate accurate 3D property models and measurements without a site visit',
+      'Export completed Hover properties directly into SKP, DWG, and DXF formats — Pro Plan only',
+      'Blueprint jobs are the highest-tier report type — Pro\'s volume discounts pay off faster than any other customer profile',
+      'Full export format library on Pro: PDF, XLS, XML, JSON, ESX, SKP, DWG, DXF — vs. PDF and ESX only on Starter',
+    ]
+  });
+
+  // Estimates
+  if(hasEst) result.push(buildEstSlide(sig, archetype));
+
+  // CRM
+  if(hasInt) result.push(buildCRMSlide(sig, archetype));
+
+  // Restoration claims
+  if(isRest) result.push(buildRestSlide(sig, archetype));
+
+  // Notes
+  if(notes) result.push({type:'notes', eye:'Your Notes', title:'What you shared with us', notes});
+
+  // Plan — always last
+  result.push({type:'plan', eye:'Recommended Plan', planName, planDesc, planWhy});
+
+  return result;
+}
+
+// ── Render ──
+function render(idx, dir){
+  const slide=slides[idx];
+  const body=document.getElementById('slideBody');
+  body.className='slide-body';
+  void body.offsetWidth;
+  body.classList.add(dir==='fwd'?'anim-fwd':'anim-back');
+  document.getElementById('pipRow').innerHTML=slides.map((_,i)=>`<div class="pip ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+  document.getElementById('slideCounter').textContent=`${idx+1} / ${slides.length}`;
+  document.getElementById('btnPrev').disabled=idx===0;
+  const btnNext=document.getElementById('btnNext');
+  const isLast=idx===slides.length-1;
+  btnNext.innerHTML=isLast?`Start Over <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`:`Next <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+  btnNext.onclick=isLast?()=>reset():()=>go(1);
+  const chk=`<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 12 4 10"/></svg>`;
+  const dot=`<div class="feat-dot">${chk}</div>`;
+  const wDot=`<div class="why-check">${chk}</div>`;
+  if(slide.type==='intro'){
+    body.innerHTML=`<div class="slide-eye">${slide.eye}</div><div class="slide-title" style="margin-bottom:20px">${slide.title.replace('\n','<br>')}</div>${slide.tags.length?`<div class="tag-row">${slide.tags.map(t=>`<span class="stag ${t.c}">${t.l}</span>`).join('')}</div>`:''}<p class="intro-sub">We've built a custom walkthrough based on your answers. Each slide covers a specific feature, benefit, or integration — ending with your plan recommendation.</p><div class="toc-list">${slide.toc.map((t,i)=>`<div class="toc-item"><div class="toc-n">${i+1}</div><span>${t}</span></div>`).join('')}</div>`;
+  } else if(slide.type==='feat'){
+    body.innerHTML=`<div class="slide-eye">${slide.eye}</div><div class="slide-title">${slide.title}</div><ul class="feat-list">${slide.feats.map(f=>`<li>${dot}<span>${f}</span></li>`).join('')}</ul>`;
+  } else if(slide.type==='notes'){
+    body.innerHTML=`<div class="slide-eye">${slide.eye}</div><div class="slide-title">${slide.title}</div><div class="notes-quote">"${slide.notes}"</div>`;
+  } else if(slide.type==='plan'){
+    body.innerHTML=`<div class="slide-eye">${slide.eye}</div><div class="plan-name-badge">${slide.planName}</div><p class="plan-desc">${slide.planDesc}</p><div class="why-label">Why we recommend this</div><div class="why-list">${slide.planWhy.map(r=>`<div class="why-item">${wDot}<span>${r}</span></div>`).join('')}</div>`;
+  }
+}
+
+function go(d){
+  const next=cur+d;
+  if(next<0||next>=slides.length) return;
+  cur=next;
+  render(cur,d>0?'fwd':'back');
+}
+
+function generate(){
+  if(!validate()) return;
+  const company=document.getElementById('companyName').value.trim()||'Your Company';
+  const notes=document.getElementById('notesField').value.trim();
+  const ind=S.industry;
+  slides=buildSlides(company,notes);
+  cur=0;
+  document.getElementById('slideCompany').textContent=company;
+  const tag=document.getElementById('slideIndTag');
+  tag.textContent={retail:'🏠 Retail',restoration:'🌪 Restoration',mixed:'⚡ Mixed',other:'🔧 Other'}[ind];
+  tag.className=`ind-tag ind-${ind}`;
+  document.getElementById('formCard').style.display='none';
+  const ss=document.getElementById('slideshow');
+  ss.style.display='block';
+  ss.scrollIntoView({behavior:'smooth',block:'start'});
+  render(0,'fwd');
+}
+
+function editAnswers(){
+  document.getElementById('slideshow').style.display='none';
+  document.getElementById('formCard').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function reset(){
+  document.getElementById('slideshow').style.display='none';
+  document.getElementById('formCard').style.display='block';
+  document.getElementById('companyName').value='';
+  document.getElementById('notesField').value='';
+  document.querySelectorAll('.pill.selected,.chip.selected').forEach(el=>el.classList.remove('selected'));
+  document.querySelectorAll('.field-error').forEach(el=>el.classList.remove('field-error'));
+  S.industry=null; S.workflows.clear(); S.trades.clear(); S.crms.clear();
+  S.estimations.clear(); S.volComplete=null; S.volRoof=null;
+  S.measuring=null; S.companySize=null;
+  slides=[]; cur=0;
+  window.history.replaceState(null,'',window.location.pathname);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── SHAREABLE LINK ──
+function encodeState() {
+  const company = document.getElementById('companyName').value.trim();
+  const notes   = document.getElementById('notesField').value.trim();
+  const state = {
+    c:  company,
+    n:  notes,
+    i:  S.industry,
+    wf: [...S.workflows],
+    tr: [...S.trades],
+    cr: [...S.crms],
+    es: [...S.estimations],
+    vc: S.volComplete,
+    vr: S.volRoof,
+    me: S.measuring,
+    cs: S.companySize,
+  };
+  return btoa(encodeURIComponent(JSON.stringify(state)));
+}
+
+function decodeState(encoded) {
+  try {
+    return JSON.parse(decodeURIComponent(atob(encoded)));
+  } catch(e) {
+    return null;
+  }
+}
+
+function applyState(st) {
+  if(!st) return false;
+
+  // Company + notes
+  if(st.c) document.getElementById('companyName').value = st.c;
+  if(st.n) document.getElementById('notesField').value  = st.n;
+
+  // Industry
+  if(st.i) {
+    const el = document.querySelector(`#industryGroup [data-value="${st.i}"]`);
+    if(el) { el.classList.add('selected'); S.industry = st.i; }
+  }
+
+  // Multi-selects
+  const multiMap = [
+    { arr: st.wf, group:'workflowGroup',  key:'workflows' },
+    { arr: st.tr, group:'tradesGroup',    key:'trades'    },
+  ];
+  multiMap.forEach(({arr,group,key}) => {
+    (arr||[]).forEach(v => {
+      const el = document.querySelector(`#${group} [data-value="${v}"]`);
+      if(el) { el.classList.add('selected'); S[key].add(v); }
+    });
+  });
+
+  // Chips
+  (st.cr||[]).forEach(v => {
+    const el = document.querySelector(`#crmGroup [data-value="${v}"]`);
+    if(el) { el.classList.add('selected'); S.crms.add(v); }
+  });
+  (st.es||[]).forEach(v => {
+    const el = document.querySelector(`#estimationGroup [data-value="${v}"]`);
+    if(el) { el.classList.add('selected'); S.estimations.add(v); }
+  });
+
+  // Single-selects
+  const singles = [
+    { val: st.vc, group:'volCompleteGroup', key:'volComplete'  },
+    { val: st.vr, group:'volRoofGroup',     key:'volRoof'      },
+    { val: st.me, group:'measuringGroup',   key:'measuring'    },
+    { val: st.cs, group:'companySizeGroup', key:'companySize'  },
+  ];
+  singles.forEach(({val,group,key}) => {
+    if(!val) return;
+    const el = document.querySelector(`#${group} [data-value="${val}"]`);
+    if(el) { el.classList.add('selected'); S[key] = val; }
+  });
+
+  return true;
+}
+
+function shareLink() {
+  const encoded = encodeState();
+  const url = `${window.location.origin}${window.location.pathname}?s=${encoded}`;
+
+  // Copy to clipboard
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('✓ Link copied to clipboard');
+  }).catch(() => {
+    // Fallback for non-secure contexts
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✓ Link copied to clipboard');
+  });
+
+  // Also update the URL bar so the current tab is shareable
+  window.history.replaceState(null,'',`?s=${encoded}`);
+}
+
+function showToast(msg) {
+  // Remove any existing toast
+  const old = document.querySelector('.toast');
+  if(old) old.remove();
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 300);
+  }, 2200);
+}
+
+// ── On load: check for shared state in URL ──
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const encoded = params.get('s');
+  if(!encoded) return;
+
+  const st = decodeState(encoded);
+  if(!applyState(st)) return;
+
+  // Small delay to ensure DOM is ready, then generate
+  setTimeout(() => {
+    const company = document.getElementById('companyName').value.trim() || 'Your Company';
+    const notes   = document.getElementById('notesField').value.trim();
+    slides = buildSlides(company, notes);
+    cur = 0;
+
+    const ind = S.industry || 'retail';
+    document.getElementById('slideCompany').textContent = company;
+    const tag = document.getElementById('slideIndTag');
+    tag.textContent = {retail:'🏠 Retail',restoration:'🌪 Restoration',mixed:'⚡ Mixed',other:'🔧 Other'}[ind] || ind;
+    tag.className = `ind-tag ind-${ind}`;
+
+    document.getElementById('formCard').style.display = 'none';
+    const ss = document.getElementById('slideshow');
+    ss.style.display = 'block';
+    render(0, 'fwd');
+  }, 50);
+});
+</script>
